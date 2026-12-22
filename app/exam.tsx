@@ -97,6 +97,7 @@ function QuestionForm({
             subpart: subpart || null,
             prompt_text,
             max_marks,
+            mark_step: String(q?.mark_step || "0.50"),
           };
           if (q)
             await api(
