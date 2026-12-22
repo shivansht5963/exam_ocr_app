@@ -47,6 +47,11 @@ function Scan({ pages, a, locked }: { pages: any[]; a: any; locked: boolean }) {
     [ratio, A] = useState(0.707),
     [width, W] = useState(260);
   const start = useRef([0, 0]);
+  const screen = useWindowDimensions();
+  const narrow = screen.width < 860;
+  const [height, resize] = useState(Math.round(screen.height * 0.42));
+  const grip = useRef([0, 0]);
+  const frameHeight = narrow ? height : screen.height * 0.68;
   const p = pages.find((x) => x.id === page) || pages[0];
   if (!p) return <Note>No pages attached.</Note>;
   const uri = raw ? p.access_url : p.clean_access_url || p.access_url;
@@ -87,77 +92,118 @@ function Scan({ pages, a, locked }: { pages: any[]; a: any; locked: boolean }) {
         )}
       </Row>
       <View onLayout={(e) => W(e.nativeEvent.layout.width)}>
-        <ScrollView horizontal scrollEnabled={!draw}>
-          <View
-            style={{ width: w, height: h, backgroundColor: "#F4F4F1" }}
-            onStartShouldSetResponder={() => draw}
-            onResponderGrant={(e) => {
-              start.current = [
-                e.nativeEvent.locationX / w,
-                e.nativeEvent.locationY / h,
-              ];
-            }}
-            onResponderMove={(e) =>
-              B(
-                box(
-                  start.current[0],
-                  start.current[1],
+        <ScrollView
+          nestedScrollEnabled
+          style={{ height: Math.min(frameHeight, h) }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <ScrollView horizontal scrollEnabled={!draw}>
+            <View
+              style={{ width: w, height: h, backgroundColor: "#F4F4F1" }}
+              testID="scan-region"
+              onResponderTerminationRequest={() => !draw}
+              onStartShouldSetResponder={() => draw}
+              onResponderGrant={(e) => {
+                start.current = [
                   e.nativeEvent.locationX / w,
                   e.nativeEvent.locationY / h,
+                ];
+              }}
+              onResponderMove={(e) =>
+                B(
+                  box(
+                    start.current[0],
+                    start.current[1],
+                    e.nativeEvent.locationX / w,
+                    e.nativeEvent.locationY / h,
+                  ),
+                )
+              }
+              onResponderRelease={() => {
+                if (preview?.w > 0.005 && preview?.h > 0.005)
+                  S([
+                    ...spans,
+                    {
+                      page_id: p.id,
+                      page_revision: p.page_revision,
+                      norm_bbox: preview,
+                    },
+                  ]);
+                B(null);
+              }}
+            >
+              <View pointerEvents="none" style={{ flex: 1 }}>
+                {uri && (
+                  <Image
+                    source={{ uri: absolute(uri) }}
+                    onLoad={() =>
+                      Image.getSize(absolute(uri), (w, h) => A(w / h))
+                    }
+                    style={{ width: w, height: h }}
+                  />
+                )}
+                {[
+                  ...spans,
+                  ...(preview ? [{ page_id: p.id, norm_bbox: preview }] : []),
+                ].map((s, i) => {
+                  const b = s.norm_bbox;
+                  return (
+                    s.page_id === p.id && (
+                      <View
+                        key={i}
+                        style={{
+                          position: "absolute",
+                          left: b.x * w,
+                          top: b.y * h,
+                          width: b.w * w,
+                          height: b.h * h,
+                          borderColor: teal,
+                          borderWidth: 2,
+                          backgroundColor: "#1F3A3D12",
+                        }}
+                      >
+                        <Badge value={a.question_label + " · " + (i + 1)} />
+                      </View>
+                    )
+                  );
+                })}
+              </View>
+            </View>
+          </ScrollView>
+        </ScrollView>
+        {narrow && (
+          <View
+            accessibilityLabel="Resize scan"
+            accessibilityRole="adjustable"
+            style={{ alignItems: "center", paddingVertical: 13 }}
+            onStartShouldSetResponder={() => true}
+            onResponderTerminationRequest={() => false}
+            onResponderGrant={(e) => {
+              grip.current = [e.nativeEvent.pageY, height];
+            }}
+            onResponderMove={(e) =>
+              resize(
+                Math.min(
+                  screen.height * 0.8,
+                  Math.max(
+                    150,
+                    grip.current[1] + e.nativeEvent.pageY - grip.current[0],
+                  ),
                 ),
               )
             }
-            onResponderRelease={() => {
-              if (preview?.w > 0.005 && preview?.h > 0.005)
-                S([
-                  ...spans,
-                  {
-                    page_id: p.id,
-                    page_revision: p.page_revision,
-                    norm_bbox: preview,
-                  },
-                ]);
-              B(null);
-            }}
           >
-            <View pointerEvents="none" style={{ flex: 1 }}>
-              {uri && (
-                <Image
-                  source={{ uri: absolute(uri) }}
-                  onLoad={() =>
-                    Image.getSize(absolute(uri), (w, h) => A(w / h))
-                  }
-                  style={{ width: w, height: h }}
-                />
-              )}
-              {[
-                ...spans,
-                ...(preview ? [{ page_id: p.id, norm_bbox: preview }] : []),
-              ].map((s, i) => {
-                const b = s.norm_bbox;
-                return (
-                  s.page_id === p.id && (
-                    <View
-                      key={i}
-                      style={{
-                        position: "absolute",
-                        left: b.x * w,
-                        top: b.y * h,
-                        width: b.w * w,
-                        height: b.h * h,
-                        borderColor: teal,
-                        borderWidth: 2,
-                        backgroundColor: "#1F3A3D12",
-                      }}
-                    >
-                      <Badge value={a.question_label + " · " + (i + 1)} />
-                    </View>
-                  )
-                );
-              })}
-            </View>
+            <View
+              pointerEvents="none"
+              style={{
+                height: 5,
+                width: 54,
+                borderRadius: 3,
+                backgroundColor: "#BCC9C8",
+              }}
+            />
           </View>
-        </ScrollView>
+        )}
       </View>
       {a && !locked && (
         <>

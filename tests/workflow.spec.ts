@@ -77,6 +77,27 @@ test("teacher can publish, capture, mark manually and release a paper", async ({
   expect(uploads).toBe(3);
   expect(submissions).toBe(1);
   await click("Grade manually");
+  await click("Map answer");
+  const scan = p.getByTestId("scan-region");
+  await scan.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  const bounds = await scan.boundingBox();
+  if (!bounds) throw Error("Page image is missing");
+  await p.mouse.move(bounds.x + 8, bounds.y + 16);
+  await p.mouse.down();
+  await p.mouse.move(bounds.x + bounds.width - 10, bounds.y + 144, {
+    steps: 10,
+  });
+  await p.mouse.up();
+  const saved = p.waitForResponse(
+    (r) => r.url().endsWith("/spans") && r.request().method() === "PATCH",
+  );
+  await click("Save mapping");
+  const answer = await (await saved).json();
+  expect(answer.spans).toHaveLength(1);
+  expect(answer.spans[0].norm_bbox.x).toBeCloseTo(8 / bounds.width, 2);
+  expect(answer.spans[0].norm_bbox.w).toBeCloseTo(1 - 18 / bounds.width, 2);
+  expect(answer.spans[0].norm_bbox.h).toBeCloseTo(128 / bounds.height, 2);
+  await expect(p.getByText("Map answer", { exact: true })).toBeVisible();
   await fill("Transcript · Revision 1", "First in first out");
   await click("Save transcript");
   await expect(p.getByLabel("Transcript · Revision 2")).toBeVisible();
