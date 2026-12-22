@@ -124,10 +124,9 @@ function Scan({ pages, a, locked }: { pages: any[]; a: any; locked: boolean }) {
               {uri && (
                 <Image
                   source={{ uri: absolute(uri) }}
-                  onLoad={(e) => {
-                    const s = e.nativeEvent.source;
-                    if (s.width && s.height) A(s.width / s.height);
-                  }}
+                  onLoad={() =>
+                    Image.getSize(absolute(uri), (w, h) => A(w / h))
+                  }
                   style={{ width: w, height: h }}
                 />
               )}
