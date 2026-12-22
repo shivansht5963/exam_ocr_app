@@ -48,10 +48,10 @@ async function store(token?: Schema["TokenResponse"]) {
 }
 export async function logout() {
   const old = refresh;
+  if (old) await api("/auth/logout", { refresh_token: old }).catch(() => {});
   generation++;
   cache.clear();
   await store();
-  if (old) await api("/auth/logout", { refresh_token: old }).catch(() => {});
 }
 const renew = singleFlight(async () => {
   const g = generation;
@@ -84,7 +84,7 @@ export async function api<T = any>(
   body?: unknown,
   method = body === undefined ? "GET" : "POST",
   etag?: number,
-  id = randomUUID(),
+  id: string = randomUUID(),
   binary = false,
 ): Promise<T> {
   const gen = generation;
@@ -94,7 +94,7 @@ export async function api<T = any>(
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (method !== "GET") headers["Idempotency-Key"] = id;
     if (etag != null) headers["If-Match"] = '"' + etag + '"';
-    if (bearer && !path.startsWith("/auth/"))
+    if (bearer && (!path.startsWith("/auth/") || path === "/auth/logout"))
       headers.Authorization = "Bearer " + bearer;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 65000);
