@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Folio",
+    "slug": "exam-ocr-app",
+    "scheme": "folio",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Capture handwritten exam pages.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-font"
+    ],
+    "android": {
+      "package": "com.examocr.folio"
+    },
+    "ios": {
+      "bundleIdentifier": "com.examocr.folio",
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
