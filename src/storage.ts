@@ -11,6 +11,10 @@ export async function read(key: string) {
   );
 }
 export async function write(key: string, data: unknown) {
+  if (data === null) {
+    db.runSync("DELETE FROM drafts WHERE id=?", key);
+    return;
+  }
   db.runSync(
     "INSERT OR REPLACE INTO drafts VALUES (?,?)",
     key,
@@ -25,4 +29,13 @@ export async function keep(uri: string, id: string) {
 export function remove(uri: string) {
   const file = new File(uri);
   if (file.exists) file.delete();
+}
+export async function pendingKeys(prefix: string) {
+  return db
+    .getAllSync<{ id: string }>(
+      "SELECT id FROM drafts WHERE substr(id,1,?)=? AND data!='null'",
+      prefix.length,
+      prefix,
+    )
+    .map((x) => x.id);
 }

@@ -1,6 +1,13 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Image, View, AppState } from "react-native";
+import {
+  Image,
+  View,
+  AppState,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
+import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { getDocumentAsync } from "expo-document-picker";
 import { randomUUID } from "expo-crypto";
@@ -14,7 +21,7 @@ import {
   ScanLine,
 } from "lucide-react-native";
 import { api, cache, host, useData, web } from "../src/api";
-import { read, write, remove } from "../src/storage";
+import { read, write, remove, pendingKeys } from "../src/storage";
 import { prepare, Sheet, upload } from "../src/media";
 import { Attendance, Selector } from "../src/roster";
 import {
@@ -50,6 +57,10 @@ function Studio({
   owner: string;
   attempt: number;
 }) {
+  const [retake, replace] = useState<number>(),
+    [zoom, Z] = useState("");
+  const width = Math.min(540, useWindowDimensions().width - 126);
+  const focused = useIsFocused();
   const key = [host, owner, exam.id, row.id].join(":");
   const [draft, D] = useState<Draft>(),
     [progress, P] = useState(""),
@@ -64,7 +75,7 @@ function Studio({
       .catch((e) => E(e.message));
   }, [key]);
   async function save(d: Draft) {
-    await write(key, d);
+    await write(key, d.pages.length ? d : null);
     D({ ...d });
   }
   async function add(uri: string) {
@@ -73,7 +84,12 @@ function Studio({
       remove(page.uri);
       throw Error("This page is already in the draft.");
     }
-    await save({ ...draft!, pages: [...draft!.pages, page] });
+    const pages = draft!.pages.slice();
+    const old = retake == null ? null : pages[retake];
+    pages[retake ?? pages.length] = page;
+    await save({ ...draft!, pages });
+    if (old) remove(old.uri);
+    replace(undefined);
     C(false);
   }
   async function send(d: Draft) {
@@ -85,7 +101,16 @@ function Studio({
       const checkpoint = () => save(d);
       d.sending = true;
       await checkpoint();
-      await api("/health");
+      for (const delay of [0, 5000, 15000, 35000]) {
+        if (delay) await new Promise((r) => setTimeout(r, delay));
+        try {
+          const health = await api("/health");
+          if (!health.schema_ready) throw Error("School server starting");
+          break;
+        } catch (e) {
+          if (delay === 35000 || !(await NetInfo.fetch()).isConnected) throw e;
+        }
+      }
       if (!d.submission) {
         const sub = await api(
           "/exams/" + exam.id + "/submissions",
@@ -143,7 +168,7 @@ function Studio({
     }
   }
   useEffect(() => {
-    if (!draft?.sending) return;
+    if (!draft?.sending || !focused) return;
     let offline = false;
     return NetInfo.addEventListener((state) => {
       if (!state.isConnected) offline = true;
@@ -152,7 +177,7 @@ function Studio({
         send(draft);
       }
     });
-  }, [draft]);
+  }, [draft, focused]);
   const template = exam.capture_mode === "TEMPLATE_FIRST";
   if (!draft) return <Note>{error || "Loading draft…"}</Note>;
   return (
@@ -165,7 +190,7 @@ function Studio({
           ? "Fit all four black squares inside the frame."
           : "Keep the page flat, well lit and free of glare."}
       </Note>
-      {camera && (
+      {focused && camera && (
         <>
           <View
             style={{
@@ -224,48 +249,72 @@ function Studio({
               if (pic) await add(pic.uri);
             }}
           />
-          <Btn label="Close camera" on={() => C(false)} />
+          <Btn
+            label="Close camera"
+            on={() => {
+              replace(undefined);
+              C(false);
+            }}
+          />
         </>
       )}
-      {draft.pages.map((s, i) => (
-        <Card key={s.key}>
-          <Image
-            source={{ uri: s.uri }}
-            resizeMode="contain"
-            style={{ height: 180 }}
-          />
-          <Badge
-            value={"Page " + (i + 1) + (s.ready ? " · READY" : " · LOCAL")}
-          />
-          {!progress && !draft.attached && (
-            <Row wrap>
-              {i > 0 && (
-                <Btn
-                  label="Move up"
-                  icon={ArrowUp}
-                  on={() => {
-                    const pages = draft.pages.slice();
-                    pages.splice(i - 1, 0, ...pages.splice(i, 1));
-                    return save({ ...draft, pages });
-                  }}
-                />
-              )}
-              <Btn
-                label="Remove"
-                danger
-                icon={Trash2}
-                on={async () => {
-                  await save({
-                    ...draft,
-                    pages: draft.pages.filter((p) => p !== s),
-                  });
-                  remove(s.uri);
-                }}
+      <ScrollView horizontal contentContainerStyle={{ gap: 10 }}>
+        {draft.pages.map((s, i) => (
+          <View key={s.key} style={{ width }}>
+            <Card key={s.key}>
+              <Image
+                source={{ uri: s.uri }}
+                resizeMode="contain"
+                style={{ height: zoom === s.key ? width * 1.5 : 180 }}
               />
-            </Row>
-          )}
-        </Card>
-      ))}
+              <Badge
+                value={"Page " + (i + 1) + (s.ready ? " · READY" : " · LOCAL")}
+              />
+              <Btn
+                label={zoom === s.key ? "Fit page" : "Inspect page"}
+                on={() => Z(zoom === s.key ? "" : s.key)}
+              />
+              {!progress && !camera && !draft.attached && (
+                <Row wrap>
+                  {i > 0 && (
+                    <Btn
+                      label="Move earlier"
+                      icon={ArrowUp}
+                      on={() => {
+                        const pages = draft.pages.slice();
+                        pages.splice(i - 1, 0, ...pages.splice(i, 1));
+                        return save({ ...draft, pages });
+                      }}
+                    />
+                  )}
+                  <Btn
+                    label="Retake"
+                    icon={Camera}
+                    on={async () => {
+                      if (permission?.granted || (await request()).granted) {
+                        replace(i);
+                        C(true);
+                      } else throw Error("Allow camera access in Settings.");
+                    }}
+                  />
+                  <Btn
+                    label="Remove"
+                    danger
+                    icon={Trash2}
+                    on={async () => {
+                      await save({
+                        ...draft,
+                        pages: draft.pages.filter((p) => p !== s),
+                      });
+                      remove(s.uri);
+                    }}
+                  />
+                </Row>
+              )}
+            </Card>
+          </View>
+        ))}
+      </ScrollView>
       {!progress && !camera && !draft.attached && (
         <Row wrap>
           <Btn
@@ -298,7 +347,12 @@ function Studio({
   );
 }
 export default function Capture() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, student } = useLocalSearchParams<{
+    id?: string;
+    student?: string;
+  }>();
+  const [keys, K] = useState<string[]>([]);
+  const focused = useIsFocused();
   const path = "/exams/" + id,
     exam = useData(id ? path : ""),
     roster = useData(id ? path + "/roster" : ""),
@@ -308,7 +362,11 @@ export default function Capture() {
     exam.data ? "/classes/" + exam.data.class_id + "/students" : "",
   );
   const [search, S] = useState(""),
-    [roll, R] = useState("");
+    [roll, R] = useState(student || "");
+  const prefix = [host, me.data?.teacher.id, ""].join(":");
+  useEffect(() => {
+    if (focused && me.data) pendingKeys(prefix).then(K);
+  }, [focused, me.data, roll, prefix]);
   const row = roster.data?.find((r: any) => r.id === roll);
   return (
     <Page
@@ -316,7 +374,18 @@ export default function Capture() {
       sub={exam.data?.title || "Choose an exam to scan scripts."}
     >
       {!id ? (
-        <Selector path="/capture" />
+        <>
+          {!!keys.length && (
+            <Card>
+              <H>Offline outbox · {keys.length}</H>
+              {keys.map((k) => {
+                const [id, student] = k.slice(prefix.length).split(":");
+                return <DraftItem key={k} id={id} student={student} />;
+              })}
+            </Card>
+          )}
+          <Selector path="/capture" />
+        </>
       ) : (
         <>
           <State q={roster} />
@@ -363,7 +432,11 @@ export default function Capture() {
                     key={r.id}
                     title={title}
                     icon={ScanLine}
-                    status={r.attendance_status}
+                    status={
+                      keys.includes(prefix + id + ":" + r.id)
+                        ? "LOCAL DRAFT"
+                        : r.attendance_status
+                    }
                     on={() => R(r.id)}
                   />
                 ) : null;
@@ -373,5 +446,19 @@ export default function Capture() {
         </>
       )}
     </Page>
+  );
+}
+
+function DraftItem({ id, student }: { id: string; student: string }) {
+  const exam = useData("/exams/" + id),
+    roster = useData("/exams/" + id + "/roster");
+  const roll = roster.data?.find((x: any) => x.id === student)?.roll_number;
+  return (
+    <Item
+      title={exam.data?.title || "Saved draft"}
+      sub={roll ? "Roll " + roll : "Reconnect to open"}
+      icon={CloudUpload}
+      on={() => go("/capture", { id, student })}
+    />
   );
 }

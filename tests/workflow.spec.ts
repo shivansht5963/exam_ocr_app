@@ -49,7 +49,33 @@ test("teacher can publish, capture, mark manually and release a paper", async ({
   const chooser = p.waitForEvent("filechooser");
   await click("Choose page");
   await (await chooser).setFiles("tests/answer.jpg");
+  await expect(p.getByText("Page 1 · LOCAL")).toBeVisible();
+  const more = p.waitForEvent("filechooser");
+  await click("Choose page");
+  await (await more).setFiles("tests/second.jpg");
+  await expect(p.getByText("Page 2 · LOCAL")).toBeVisible();
+  let uploads = 0,
+    submissions = 0;
+  p.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/submissions"))
+      submissions++;
+  });
+  await p.route("**/v1/storage/local/**", (route) => {
+    if (route.request().method() === "PUT" && ++uploads === 2)
+      return route.abort();
+    return route.continue();
+  });
   await click("Submit pages");
+  await expect(p.getByText(/Your draft is saved/)).toBeVisible();
+  await p.reload();
+  await p
+    .getByText(/101.*Student/)
+    .last()
+    .click();
+  await click("Resume upload");
+  await expect(p.getByText("Grade manually")).toBeVisible();
+  expect(uploads).toBe(3);
+  expect(submissions).toBe(1);
   await click("Grade manually");
   await fill("Transcript · Revision 1", "First in first out");
   await click("Save transcript");
