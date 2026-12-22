@@ -301,13 +301,33 @@ function Profile({ path }: { path: string }) {
   );
 }
 export default function Student() {
-  const { id, name, roll, enrol, status } = useLocalSearchParams<{
-    id: string;
-    name: string;
-    roll: string;
+  const { classId, enrol } = useLocalSearchParams<{
+    classId: string;
     enrol: string;
-    status: string;
   }>();
+  const q = useData("/classes/" + classId + "/students");
+  const row = q.data?.items.find((r: any) => r.id === enrol);
+  if (!row)
+    return (
+      <Page title="Student">
+        <State q={q} />
+        {q.data && <Note>Student unavailable.</Note>}
+      </Page>
+    );
+  return <StudentDetails key={row.id} row={row} />;
+}
+function StudentDetails({
+  row,
+}: {
+  row: import("../src/api").Schema["EnrolmentResponse"];
+}) {
+  const {
+    student_id: id,
+    display_name: name,
+    roll_number: roll,
+    id: enrol,
+    status,
+  } = row;
   const path = "/students/" + id,
     q = useData(path + "/consents"),
     f = useForm({ roll_number: roll, status }),
@@ -322,7 +342,7 @@ export default function Student() {
         (!x.expires_at || Date.parse(x.expires_at) > Date.now()),
     );
   return (
-    <Page title={name}>
+    <Page title={name || "Student"}>
       <Card>
         <H>Enrolment</H>
         {f.field("roll_number", "Roll number")}

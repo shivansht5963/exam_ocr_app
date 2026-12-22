@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { UserPlus, FileUp, UserRound } from "lucide-react-native";
-import { api, cache, useData } from "../src/api";
+import { File } from "expo-file-system";
+import { getDocumentAsync } from "expo-document-picker";
+import { api, cache, useData, web } from "../src/api";
 import {
   Page,
   Row,
@@ -57,6 +59,30 @@ export default function Roster() {
             </>
           ) : (
             <>
+              {!preview && (
+                <Btn
+                  label="Choose CSV"
+                  icon={FileUp}
+                  on={async () => {
+                    const r = await getDocumentAsync({
+                      type: [
+                        "text/csv",
+                        "text/plain",
+                        "application/vnd.ms-excel",
+                      ],
+                    });
+                    if (!r.canceled) {
+                      const uri = r.assets[0].uri;
+                      f.put(
+                        "csv",
+                        web
+                          ? await (await fetch(uri)).text()
+                          : await new File(uri).text(),
+                      );
+                    }
+                  }}
+                />
+              )}
               {f.field("csv", "Paste CSV", {
                 multiline: true,
                 editable: !preview,
@@ -97,11 +123,8 @@ export default function Roster() {
           sub={x.school_record_id}
           on={() =>
             go("/student", {
-              id: x.student_id,
+              classId: id,
               enrol: x.id,
-              roll: x.roll_number,
-              name: x.display_name,
-              status: x.status,
             })
           }
         />

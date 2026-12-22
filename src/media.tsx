@@ -5,7 +5,8 @@ import { File } from "expo-file-system";
 import * as FS from "expo-file-system/legacy";
 import * as Doc from "expo-document-picker";
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
-import { Paperclip } from "lucide-react-native";
+import * as Picker from "expo-image-picker";
+import { Camera, Paperclip } from "lucide-react-native";
 import { absolute, web, api, active, useData, cache } from "./api";
 import { keep } from "./storage";
 import { Btn, Badge, Note } from "./ui";
@@ -165,20 +166,19 @@ export function Attach({
 }) {
   const [percent, P] = useState(""),
     [pending, S] = useState<Sheet>();
-  return (
-    <Btn
-      label={
-        percent ||
-        (pending
-          ? "Retry upload"
-          : pdf
-            ? "Attach PDF or image"
-            : "Attach image")
-      }
-      icon={Paperclip}
-      on={async () => {
-        let s = pending;
-        if (!s) {
+  const [busy, B] = useState(false);
+  async function send(camera: boolean) {
+    B(true);
+    try {
+      let s = pending;
+      if (!s) {
+        if (camera) {
+          if (!(await Picker.requestCameraPermissionsAsync()).granted)
+            throw Error("Allow camera access in Settings.");
+          const r = await Picker.launchCameraAsync({ quality: 1 });
+          if (r.canceled) return;
+          s = await prepare(r.assets[0].uri);
+        } else {
           const pick = await Doc.getDocumentAsync({
             type: pdf ? ["image/*", "application/pdf"] : "image/*",
           });
@@ -188,20 +188,47 @@ export function Attach({
             asset.uri,
             asset.mimeType === "application/pdf" || /\.pdf$/i.test(asset.name),
           );
-          S(s);
         }
-        try {
-          on(
-            await upload(s, purpose, (v) =>
-              P(v >= 1 ? "Verifying…" : Math.round(v * 100) + "%"),
-            ),
-          );
-          S(undefined);
-        } finally {
-          P("");
+        S(s);
+      }
+      on(
+        await upload(s, purpose, (v) =>
+          P(v >= 1 ? "Verifying…" : Math.round(v * 100) + "%"),
+        ),
+      );
+      S(undefined);
+    } finally {
+      P("");
+      B(false);
+    }
+  }
+  return (
+    <>
+      <Btn
+        label={
+          percent ||
+          (pending
+            ? "Retry upload"
+            : pdf
+              ? "Attach PDF or image"
+              : "Attach image")
         }
-      }}
-    />
+        icon={Paperclip}
+        disabled={busy}
+        on={() => send(false)}
+      />
+      {pending && !busy && (
+        <Btn label="Discard attachment" on={() => S(undefined)} />
+      )}
+      {!pending && !web && (
+        <Btn
+          label="Take photo"
+          icon={Camera}
+          disabled={busy}
+          on={() => send(true)}
+        />
+      )}
+    </>
   );
 }
 export function Job({ id }: { id: string }) {

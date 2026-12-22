@@ -229,7 +229,11 @@ function Mark({
     original = a.revisions.at(-1)?.transcript_text || "";
   const draft =
     a.drafts.find((d: any) => d.id === a.current_draft_id) || a.drafts.at(-1);
-  const valid = draft && !draft.is_stale && draft.validation_status === "VALID";
+  const valid =
+    draft &&
+    draft.id === a.current_draft_id &&
+    !draft.is_stale &&
+    draft.validation_status === "VALID";
   const decision = a.decisions.find((d: any) => d.id === a.current_decision_id);
   const criteria = q.criteria || q.latest_answer_key?.criteria || [];
   const [marks, M] = useState<Record<string, number>>(() =>
@@ -303,6 +307,18 @@ function Mark({
           <Note>
             {[...draft.warnings, ...draft.rejection_reasons].join(" · ")}
           </Note>
+          {valid && !locked && (
+            <Btn
+              label="Use suggested marks"
+              on={() =>
+                M(
+                  Object.fromEntries(
+                    draft.criteria.map((m: any) => [m.id, cents(m.marks)]),
+                  ),
+                )
+              }
+            />
+          )}
           {draft.criteria.map((m: any) => (
             <View key={m.id} style={{ opacity: draft.is_stale ? 0.5 : 1 }}>
               <T>

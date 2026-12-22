@@ -39,3 +39,24 @@ test("school admin can browse audit history", async ({ page: p }) => {
   await p.getByText("Audit", { exact: true }).click();
   await expect(p.getByText(/LOGIN/).first()).toBeVisible();
 });
+test("create a question bank from an uploaded scan and queue analysis", async ({
+  page: p,
+}) => {
+  await signIn(p);
+  await p.getByRole("tab", { name: "Exams" }).click();
+  await p.getByText("Question banks", { exact: true }).click();
+  await p.getByLabel("Bank title").fill("Structures " + Date.now());
+  await p
+    .getByText("Computer Science", { exact: true })
+    .filter({ visible: true })
+    .click();
+  const chooser = p.waitForEvent("filechooser");
+  await p.getByText("Attach PDF or image").click();
+  await (await chooser).setFiles("tests/answer.jpg");
+  await expect(p.getByText("1 files ready")).toBeVisible();
+  await p.getByText("Create bank", { exact: true }).last().click();
+  await p.getByText("Analyze files").click();
+  await expect(
+    p.getByText(/^(PROCESSING|REVIEW)$/).filter({ visible: true }),
+  ).toBeVisible();
+});

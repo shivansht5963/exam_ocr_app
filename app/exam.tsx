@@ -356,8 +356,10 @@ export default function Exam() {
               <Card>
                 <H>Print centre</H>
                 <Note>
-                  Paper version {e.current_version?.template_version} · Keep all
-                  four corner markers visible.
+                  Paper version{" "}
+                  {e.current_version?.template_layout_json?.paper_version ||
+                    e.current_version?.paper_revision}{" "}
+                  · Keep all four corner markers visible.
                 </Note>
                 <Row wrap>
                   {["student", "teacher_key"].map((v) => (
