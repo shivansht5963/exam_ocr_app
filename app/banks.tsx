@@ -136,7 +136,8 @@ function Bank({ id, exam }: { id: string; exam?: string }) {
                     const r = await api("/questions/" + k + "/generate-key", {
                       use_cloud_ai: true,
                     });
-                    J(r.job_id);
+                    if (r.job_id) J(r.job_id);
+                    else await cache.invalidateQueries();
                     await q.refetch();
                   }}
                 />

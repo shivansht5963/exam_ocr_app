@@ -1,6 +1,6 @@
 # Folio
 
-An Expo SDK 54 teacher and school administration app for [exam_ocr_backend](https://github.com/shivansht5963/exam_ocr_backend). It uses the versioned FastAPI service for data, document generation, verification, marking and releases. OCR and AI jobs run on the backend's worker infrastructure.
+An Expo SDK 58 teacher and school administration app for [exam_ocr_backend](https://github.com/shivansht5963/exam_ocr_backend). It uses the versioned FastAPI service for data, document generation, verification, marking and releases. OCR and AI jobs run on the backend's worker infrastructure.
 
 ## Start locally
 
@@ -28,7 +28,7 @@ For the backend's unmodified local seed, leave the school field empty. Use `teac
 
 ## Phones and simulators
 
-Run `npm start` with an SDK 54 compatible Expo client, or use `npx expo run:android` or `npx expo run:ios` with the respective native toolchain. Android emulators default to http://10.0.2.2:8000 and iOS simulators to http://127.0.0.1:8000.
+Run `npm start` with an SDK 58 compatible Expo Go client (Google Play Store / App Store current Expo Go), or use `npx expo run:android` or `npx expo run:ios` with the respective native toolchain. Android emulators default to http://10.0.2.2:8000 and iOS simulators to http://127.0.0.1:8000.
 
 For a physical phone, put the reachable HTTPS **origin** in an untracked .env.local file. Omit the /v1 suffix and restart Metro with `npx expo start --clear`. The API and any signed storage URLs must be reachable from the phone. Public Expo variables are embedded in the client. Keep all worker, signing, cloud and database credentials on the backend.
 

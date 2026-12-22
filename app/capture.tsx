@@ -1,4 +1,4 @@
-import { useLocalSearchParams, router } from "expo-router";
+import { useLocalSearchParams, router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Image,
@@ -7,7 +7,6 @@ import {
   ScrollView,
   useWindowDimensions,
 } from "react-native";
-import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { getDocumentAsync } from "expo-document-picker";
 import { randomUUID } from "expo-crypto";

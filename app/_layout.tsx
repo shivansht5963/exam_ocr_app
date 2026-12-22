@@ -9,7 +9,12 @@ import {
   Platform,
   Pressable,
 } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  initialWindowMetrics,
+} from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import {
   useFonts,
   Inter_400Regular,
@@ -164,18 +169,45 @@ export default function Root() {
       .finally(() => R(true));
   }, []);
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={cache}>
-        {ready && fonts ? (
-          auth ? (
-            <Stack screenOptions={{ headerShown: false }} />
+    <View style={{ flex: 1, backgroundColor: paper }}>
+      <SafeAreaProvider
+        initialMetrics={initialWindowMetrics}
+        style={{ flex: 1, backgroundColor: paper }}
+      >
+        <StatusBar style="dark" />
+        <QueryClientProvider client={cache}>
+          {ready && fonts ? (
+            auth ? (
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  animation: "slide_from_right",
+                  contentStyle: { backgroundColor: paper },
+                }}
+              >
+                <Stack.Screen name="index" options={{ animation: "none" }} />
+                <Stack.Screen name="exams" options={{ animation: "none" }} />
+                <Stack.Screen name="capture" options={{ animation: "none" }} />
+                <Stack.Screen name="inbox" options={{ animation: "none" }} />
+                <Stack.Screen name="account" options={{ animation: "none" }} />
+              </Stack>
+            ) : (
+              <Login />
+            )
           ) : (
-            <Login />
-          )
-        ) : (
-          <ActivityIndicator />
-        )}
-      </QueryClientProvider>
-    </SafeAreaProvider>
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: paper,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ActivityIndicator color={teal} />
+            </View>
+          )}
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </View>
   );
 }

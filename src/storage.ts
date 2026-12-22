@@ -23,7 +23,7 @@ export async function write(key: string, data: unknown) {
 }
 export async function keep(uri: string, id: string) {
   const f = new File(Paths.document, id);
-  new File(uri).copy(f);
+  await new File(uri).copy(f);
   return f.uri;
 }
 export function remove(uri: string) {

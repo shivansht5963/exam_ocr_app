@@ -96,7 +96,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Teachers */
+        get: operations["list_teachers_v1_admin_teachers_get"];
         put?: never;
         /** Create Teacher */
         post: operations["create_teacher_v1_admin_teachers_post"];
@@ -613,6 +614,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/exams/{exam_id}/questions/{exam_question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Exam Question Route */
+        delete: operations["delete_exam_question_route_v1_exams__exam_id__questions__exam_question_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/questions/{question_id}": {
         parameters: {
             query?: never;
@@ -710,6 +728,23 @@ export interface paths {
         put?: never;
         /** Create Submission Route */
         post: operations["create_submission_route_v1_exams__exam_id__submissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inbox Route */
+        get: operations["get_inbox_route_v1_inbox_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -978,7 +1013,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Question Banks Route */
+        get: operations["list_question_banks_route_v1_question_banks_get"];
         put?: never;
         /** Create Question Bank Route */
         post: operations["create_question_bank_route_v1_question_banks_post"];
@@ -1149,7 +1185,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Writing Samples Route */
+        get: operations["list_writing_samples_route_v1_students__student_id__writing_samples_get"];
         put?: never;
         /** Create Writing Sample Route */
         post: operations["create_writing_sample_route_v1_students__student_id__writing_samples_post"];
@@ -2121,6 +2158,13 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /** CursorPage[QuestionBankSummaryResponse] */
+        CursorPage_QuestionBankSummaryResponse_: {
+            /** Items */
+            items: components["schemas"]["QuestionBankSummaryResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** CursorPage[StudentResponse] */
         CursorPage_StudentResponse_: {
             /** Items */
@@ -2139,6 +2183,13 @@ export interface components {
         CursorPage_SubmissionResponse_: {
             /** Items */
             items: components["schemas"]["SubmissionResponse"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** CursorPage[TeacherSummary] */
+        CursorPage_TeacherSummary_: {
+            /** Items */
+            items: components["schemas"]["TeacherSummary"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -2394,6 +2445,21 @@ export interface components {
             /** Is Required */
             is_required?: boolean | null;
         };
+        /** ExamQuestionDeleteResponse */
+        ExamQuestionDeleteResponse: {
+            /**
+             * Deleted Exam Question Id
+             * Format: uuid
+             */
+            deleted_exam_question_id: string;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Etag */
+            etag: number;
+        };
         /** ExamQuestionResponse */
         ExamQuestionResponse: {
             /**
@@ -2533,6 +2599,10 @@ export interface components {
             student_id: string;
             /** Roll Number */
             roll_number: string;
+            /** Display Name */
+            display_name?: string | null;
+            /** School Record Id */
+            school_record_id?: string | null;
             attendance_status: components["schemas"]["AttendanceStatus"];
             /** Exclusion Reason */
             exclusion_reason?: string | null;
@@ -2791,6 +2861,69 @@ export interface components {
             flags?: {
                 [key: string]: boolean;
             };
+        };
+        /** InboxResponse */
+        InboxResponse: {
+            /** Items */
+            items: components["schemas"]["InboxSubmissionItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            ai_status: components["schemas"]["AIStatusResponse"];
+        };
+        /** InboxSubmissionItem */
+        InboxSubmissionItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Submission Id
+             * Format: uuid
+             */
+            submission_id: string;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Exam Title */
+            exam_title: string;
+            /** Subject Code */
+            subject_code: string;
+            /** Class Name */
+            class_name: string;
+            /**
+             * Exam Roster Id
+             * Format: uuid
+             */
+            exam_roster_id: string;
+            /** Roll Number */
+            roll_number: string;
+            /** Student Display Name */
+            student_display_name: string;
+            /** Attempt Number */
+            attempt_number: number;
+            /** Revision */
+            revision: number;
+            state: components["schemas"]["SubmissionState"];
+            /** Page Count */
+            page_count: number;
+            /** Mapped Answer Count */
+            mapped_answer_count: number;
+            /** Unresolved Answer Count */
+            unresolved_answer_count: number;
+            /** Total Answer Count */
+            total_answer_count: number;
+            /** Total Awarded Marks */
+            total_awarded_marks?: string | null;
+            /** Etag */
+            etag: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** JobClaimPayload */
         JobClaimPayload: {
@@ -3288,6 +3421,55 @@ export interface components {
             /** Questions */
             questions?: components["schemas"]["BankQuestionItemResponse"][];
         };
+        /** QuestionBankSummaryResponse */
+        QuestionBankSummaryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * School Id
+             * Format: uuid
+             */
+            school_id: string;
+            /**
+             * Owner Teacher Id
+             * Format: uuid
+             */
+            owner_teacher_id: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Is Saved */
+            is_saved: boolean;
+            /**
+             * Question Count
+             * @default 0
+             */
+            question_count: number;
+            /**
+             * File Count
+             * @default 0
+             */
+            file_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** QuestionPatchRequest */
         QuestionPatchRequest: {
             /** Exam Id */
@@ -3762,6 +3944,18 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Roll Number */
+            roll_number?: string | null;
+            /** Student Display Name */
+            student_display_name?: string | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Mapped Answer Count */
+            mapped_answer_count?: number | null;
+            /** Unresolved Answer Count */
+            unresolved_answer_count?: number | null;
+            /** Total Answer Count */
+            total_answer_count?: number | null;
             /** Pages */
             pages?: components["schemas"]["SubmissionPageResponse"][];
             /** Answers */
@@ -3909,6 +4103,18 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Roll Number */
+            roll_number?: string | null;
+            /** Student Display Name */
+            student_display_name?: string | null;
+            /** Page Count */
+            page_count?: number | null;
+            /** Mapped Answer Count */
+            mapped_answer_count?: number | null;
+            /** Unresolved Answer Count */
+            unresolved_answer_count?: number | null;
+            /** Total Answer Count */
+            total_answer_count?: number | null;
         };
         /**
          * SubmissionState
@@ -4102,6 +4308,8 @@ export interface components {
             verified_by_teacher_id?: string | null;
             /** Job Id */
             job_id?: string | null;
+            /** Access Url */
+            access_url?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -4257,6 +4465,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    list_teachers_v1_admin_teachers_get: {
+        parameters: {
+            query?: {
+                is_active?: boolean | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_TeacherSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -5536,6 +5777,40 @@ export interface operations {
             };
         };
     };
+    delete_exam_question_route_v1_exams__exam_id__questions__exam_question_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
+            path: {
+                exam_id: string;
+                exam_question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamQuestionDeleteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patch_question_route_v1_questions__question_id__patch: {
         parameters: {
             query?: never;
@@ -5767,6 +6042,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubmissionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_inbox_route_v1_inbox_get: {
+        parameters: {
+            query?: {
+                exam_id?: string | null;
+                state?: components["schemas"]["SubmissionState"] | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6308,6 +6617,41 @@ export interface operations {
             };
         };
     };
+    list_question_banks_route_v1_question_banks_get: {
+        parameters: {
+            query?: {
+                subject_id?: string | null;
+                is_saved?: boolean | null;
+                status?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_QuestionBankSummaryResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     create_question_bank_route_v1_question_banks_post: {
         parameters: {
             query?: never;
@@ -6670,6 +7014,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CharacterSampleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_writing_samples_route_v1_students__student_id__writing_samples_get: {
+        parameters: {
+            query?: {
+                is_verified?: boolean | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WritingSampleResponse"][];
                 };
             };
             /** @description Validation Error */

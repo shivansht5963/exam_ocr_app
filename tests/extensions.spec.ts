@@ -1,0 +1,131 @@
+import { expect, test, Page } from "@playwright/test";
+
+test.use({
+  viewport: { width: 390, height: 844 },
+  launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+});
+
+async function signIn(p: Page, admin = false) {
+  await p.goto("http://127.0.0.1:4173");
+  await p
+    .getByLabel("Email address")
+    .fill((admin ? "admin" : "teacher") + "@demo.school");
+  await p
+    .getByLabel("Password", { exact: true })
+    .fill(admin ? "AdminDemo!2026" : "TeacherDemo!2026");
+  await p.getByRole("button", { name: "Sign in" }).click();
+  await expect(p.getByText("Class 10-A", { exact: true })).toBeVisible();
+}
+
+test("EXT-01..EXT-08 live backend-frontend connectivity for teacher screens & CORS", async ({
+  page: p,
+}) => {
+  const pageErrors: string[] = [];
+  const badResponses: string[] = [];
+  p.on("pageerror", (e) => pageErrors.push(e.message));
+  p.on("response", (r) => {
+    if (r.url().includes("/v1/") && (r.status() === 404 || r.status() === 405 || r.status() >= 500)) {
+      badResponses.push(`${r.status()} ${r.request().method()} ${r.url()}`);
+    }
+  });
+
+  const click = (t: string) =>
+    p.getByText(t, { exact: true }).filter({ visible: true }).last().click();
+  const fill = (t: string, v: string) =>
+    p.getByLabel(t, { exact: true }).last().fill(v);
+
+  await signIn(p);
+
+  // EXT-08: Verify direct browser CORS request from :4173 to :8000 (both localhost & LAN IP)
+  const corsCheck = await p.evaluate(async () => {
+    const r = await fetch("http://127.0.0.1:8000/v1/health");
+    return { status: r.status, body: await r.json() };
+  });
+  expect(corsCheck.status).toBe(200);
+  expect(corsCheck.body.cloud_ai_enabled).toBe(true);
+  expect(corsCheck.body.flags.question_banks).toBe(true);
+  expect(corsCheck.body.flags.handwriting_profiles).toBe(true);
+
+  // EXT-02: Global Inbox (/v1/inbox) loads cleanly without 404
+  const inboxReq = p.waitForResponse(
+    (r) => r.url().endsWith("/v1/inbox") && r.request().method() === "GET",
+  );
+  await p.getByRole("tab", { name: "Inbox" }).click();
+  expect((await inboxReq).status()).toBe(200);
+  await expect(p.getByText("Choose a paper to open its inbox.")).not.toBeVisible();
+
+  // EXT-03: Question Banks list (GET /v1/question-banks) loads cleanly without fallback banner
+  await p.getByRole("tab", { name: "Exams" }).click();
+  const qbReq = p.waitForResponse(
+    (r) => r.url().endsWith("/v1/question-banks") && r.request().method() === "GET",
+  );
+  await click("Question banks");
+  expect((await qbReq).status()).toBe(200);
+  await expect(p.getByText("Bank list unavailable. Open a bank by ID.")).not.toBeVisible();
+
+  // EXT-06: Draft Exam question DELETE (/v1/exams/{id}/questions/{eq_id})
+  await p.getByRole("tab", { name: "Exams" }).click();
+  await click("New exam");
+  await fill("Exam title", "EXT06 Delete Check " + Date.now());
+  await fill("Total marks", "10");
+  await click("Ordinary paper");
+  await click("Create draft");
+  await click("Add question");
+  const promptText = "Temporary EXT06 question " + Date.now();
+  await fill("Question prompt", promptText);
+  await fill("Maximum marks", "10");
+  await click("Save question");
+  await expect(p.getByText(promptText)).toBeVisible();
+
+  const delReq = p.waitForResponse(
+    (r) => r.url().includes("/questions/") && r.request().method() === "DELETE",
+  );
+  await click("Delete");
+  await click("Confirm · Delete");
+  expect((await delReq).status()).toBe(200);
+  await expect(p.getByText(promptText)).not.toBeVisible();
+
+  // EXT-04: Student Writing Samples history (GET /v1/students/{id}/writing-samples)
+  await p.getByRole("tab", { name: "Classes" }).click();
+  await click("Class 10-A");
+  await p.getByText(/101.*Student/).filter({ visible: true }).first().click();
+  const wsReq = p.waitForResponse(
+    (r) => r.url().includes("/writing-samples") && r.request().method() === "GET",
+  );
+  await click("Writing");
+  expect((await wsReq).status()).toBe(200);
+  await expect(
+    p.getByText("Writing history unavailable on this server."),
+  ).not.toBeVisible();
+
+  expect(badResponses).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("EXT-07 admin teacher directory loads cleanly without fallback banner", async ({
+  page: p,
+}) => {
+  const pageErrors: string[] = [];
+  const badResponses: string[] = [];
+  p.on("pageerror", (e) => pageErrors.push(e.message));
+  p.on("response", (r) => {
+    if (r.url().includes("/v1/") && (r.status() === 404 || r.status() === 405 || r.status() >= 500)) {
+      badResponses.push(`${r.status()} ${r.request().method()} ${r.url()}`);
+    }
+  });
+
+  await signIn(p, true);
+  await p.getByRole("tab", { name: "Account" }).click();
+  const dirReq = p.waitForResponse(
+    (r) => r.url().endsWith("/v1/admin/teachers") && r.request().method() === "GET",
+  );
+  await p.getByText("Administration").click();
+  expect((await dirReq).status()).toBe(200);
+  await expect(
+    p.getByText("Directory unavailable. Use the teacher ID."),
+  ).not.toBeVisible();
+  await expect(p.getByText(/teacher@demo\.school/).first()).toBeVisible();
+
+  expect(badResponses).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});

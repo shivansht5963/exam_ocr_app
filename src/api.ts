@@ -6,7 +6,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import NetInfo from "@react-native-community/netinfo";
-import { useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "expo-router";
 import * as Secure from "expo-secure-store";
 import { randomUUID } from "expo-crypto";
 import { File, Paths } from "expo-file-system";
@@ -17,12 +17,16 @@ import { useEffect, useRef, useState } from "react";
 export type Schema = components["schemas"];
 export const web = Platform.OS === "web";
 export const host = (
-  process.env.EXPO_PUBLIC_API_URL ||
-  (web
+  web && typeof window !== "undefined" && window.location?.port === "4173"
     ? ""
-    : Platform.OS === "android"
-      ? "http://10.0.2.2:8000"
-      : "http://127.0.0.1:8000")
+    : process.env.EXPO_PUBLIC_API_URL ||
+      (web
+        ? typeof window !== "undefined" && window.location?.hostname
+          ? `${window.location.protocol}//${window.location.hostname}:8000`
+          : ""
+        : Platform.OS === "android"
+          ? "http://10.0.2.2:8000"
+          : "http://127.0.0.1:8000")
 ).replace(/\/$/, "");
 export const absolute = (url: string) =>
   url.startsWith("/") ? host + url : url;
@@ -150,7 +154,7 @@ export async function download(path: string, name: string) {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   } else {
     const file = new File(Paths.cache, name);
-    file.write(new Uint8Array(bytes));
+    await file.write(new Uint8Array(bytes));
     await shareAsync(file.uri);
   }
 }
