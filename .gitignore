@@ -5,3 +5,10 @@ dist/
 expo-env.d.ts
 test-results/
 playwright-report/
+
+/android/
+/ios/
+*.jks
+*.keystore
+*.apk
+credentials.json

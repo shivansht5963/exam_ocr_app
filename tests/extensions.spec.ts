@@ -42,7 +42,7 @@ test("EXT-01..EXT-08 live backend-frontend connectivity for teacher screens & CO
     return { status: r.status, body: await r.json() };
   });
   expect(corsCheck.status).toBe(200);
-  expect(corsCheck.body.cloud_ai_enabled).toBe(true);
+  expect(corsCheck.body.cloud_ai_enabled).toBe(process.env.CLOUD_AI_ENABLED === "true");
   expect(corsCheck.body.flags.question_banks).toBe(true);
   expect(corsCheck.body.flags.handwriting_profiles).toBe(true);
 

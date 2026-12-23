@@ -23,12 +23,9 @@ export default function Inbox() {
     v.items?.some((x: any) => active(x.state)),
   );
   const roster = useData(id ? path + "/roster" : ""),
-    worker = useData(
-      "/ai/status",
-      (v) =>
-        v.queue_depth > 0 && !!q.data?.items.some((x: any) => active(x.state)),
-    );
-  const status = q.data?.ai_status || worker.data;
+    worker = useData("/ai/status", (v) => v.queue_depth > 0);
+  const status = worker.data || q.data?.ai_status;
+  const [launch, setLaunch] = useState("");
   const rows = q.data?.items.filter(
     (s: any) =>
       filter === "All" ||
@@ -54,6 +51,26 @@ export default function Inbox() {
             {status.queue_depth} queued · Cloud text AI{" "}
             {status.cloud_ai_enabled ? "on" : "off"}
           </Note>
+          {status.queue_depth > 0 && !status.workers_online && (
+            <>
+              <Note>
+                Run all queued school work on the Kaggle GPU. The first run may
+                take several minutes to load the model.
+              </Note>
+              <Btn
+                primary
+                icon={Cpu}
+                label="Start Processing"
+                on={async () => {
+                  setLaunch("");
+                  const result = await api("/ai/start", {});
+                  setLaunch(result.message);
+                  await worker.refetch();
+                }}
+              />
+              {launch ? <Note>{launch}</Note> : null}
+            </>
+          )}
         </Card>
       )}
       {!id && [404, 405].includes((q.error as any)?.status) ? (

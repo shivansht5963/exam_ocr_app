@@ -16,18 +16,20 @@ import type { components } from "./api.generated";
 import { useEffect, useRef, useState } from "react";
 export type Schema = components["schemas"];
 export const web = Platform.OS === "web";
-export const host = (
-  web && typeof window !== "undefined" && window.location?.port === "4173"
-    ? ""
-    : process.env.EXPO_PUBLIC_API_URL ||
-      (web
-        ? typeof window !== "undefined" && window.location?.hostname
-          ? `${window.location.protocol}//${window.location.hostname}:8000`
-          : ""
-        : Platform.OS === "android"
-          ? "http://10.0.2.2:8000"
-          : "http://127.0.0.1:8000")
-).replace(/\/$/, "");
+// Production web shares its origin with the API proxy. Native builds use
+// the public Railway URL, with emulator defaults reserved for development.
+const configured = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+export const host = web
+  ? __DEV__ && typeof window !== "undefined" && window.location.port !== "4173"
+    ? configured ||
+      `${window.location.protocol}//${window.location.hostname}:8000`
+    : ""
+  : configured ||
+    (__DEV__
+      ? Platform.OS === "android"
+        ? "http://10.0.2.2:8000"
+        : "http://127.0.0.1:8000"
+      : "https://folio-api-production-7aed2c0c.up.railway.app");
 export const absolute = (url: string) =>
   url.startsWith("/") ? host + url : url;
 export const cache = new QueryClient({
@@ -91,6 +93,8 @@ export async function api<T = any>(
   id: string = randomUUID(),
   binary = false,
 ): Promise<T> {
+  if (!web && !__DEV__ && !host.startsWith("https://"))
+    throw Error("This build needs the school’s HTTPS server address.");
   const gen = generation;
   for (let i = 0; ; i++) {
     const bearer = access;

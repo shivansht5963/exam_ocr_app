@@ -9,7 +9,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "check": "tsc --noEmit",
-    "build": "expo export --platform web",
+    "build": "expo export --platform web --max-workers 2 && node scripts/pwa.mjs",
     "serve": "node scripts/serve.mjs",
     "test": "playwright test tests/core.spec.ts",
     "e2e": "playwright test",
