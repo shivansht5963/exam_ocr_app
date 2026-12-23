@@ -1,5 +1,25 @@
 # Folio
 
+## Railway and Android
+
+[Open Folio](https://folio-web-production-74e63682.up.railway.app) in Chrome and use
+Install app. The PWA caches only icons. It requires the server for authentication
+and synced records. The web service uses `PORT=8080` and
+`API_ORIGIN=https://folio-api-production-7aed2c0c.up.railway.app`. Its first
+Railway deployment uses a verified source archive. To switch to automatic GitHub
+deploys, connect this repository on Railway and clear the custom start command.
+The root Dockerfile then builds and serves the app.
+
+Android release builds default to the same HTTPS API. Set `EXPO_PUBLIC_API_URL`
+only to override it. For a local release run `npm ci`, then
+`npx expo prebuild --platform android --no-install`. Remove the debug signing
+configuration from the **release** block as in `.github/workflows/android.yml`.
+Run `./gradlew :app:assembleRelease` from android. Use Android Build Tools to
+zipalign, sign with the existing private release keystore and verify with
+`apksigner verify --verbose`. Never distribute the unsigned CI artifact.
+Keep the same key and increase versionCode for updates.
+
+
 An Expo SDK 58 teacher and school administration app for [exam_ocr_backend](https://github.com/shivansht5963/exam_ocr_backend). It uses the versioned FastAPI service for data, document generation, verification, marking and releases. OCR and AI jobs run on the backend's worker infrastructure.
 
 ## Start locally
@@ -41,12 +61,12 @@ EXPO_PUBLIC_API_URL=https://your-school-api.example.org
 1. Open Classes and review the assigned roster. Preview CSV data before committing. Administrators can create teachers, subjects and classes, replace assignments, review the audit trail and trigger retention cleanup.
 2. In Exams, create a draft for an assigned class and subject. Add questions, set marks and write each reference answer. Match criterion marks to the question total, save and approve each key. Publish to freeze the paper and roster.
 3. Download the student PDF. Open Capture, pick a roll, take photos or choose files, check order and submit. The outbox keeps local files and upload checkpoints until processing starts. Reopen Capture after a restart to resume saved drafts. Initial authentication and roster loading require network access.
-4. Open Inbox and select a script. Use **Grade manually** to take over when a worker is unavailable. Review spans, correct text, save marks and approve. Reconcile every other student before publishing results and exporting CSV.
+4. Open Inbox and choose **Start Processing** for the school queue when the Kaggle worker is configured. Select a script. Use **Grade manually** to take over when a worker is unavailable. Review spans, correct text, save marks and approve. Reconcile every other student before publishing results and exporting CSV.
 5. Optional question banks and handwriting tools appear according to the health flags. Worker-backed operations stay queued without a suitable worker. Use the backend's worker instructions for real OCR. Its local CPU fallback cannot validate real model accuracy.
 
 ## Integration notes
 
-The generated types come from backend commit `92419b0`. Run `npm run contracts` against the local API to refresh them. The app sends an explicit half-mark increment to avoid the backend default type error.
+The generated types include the Railway API at backend commit `ffb5880`. Run `npm run contracts` against the local API to refresh them. The app sends an explicit half-mark increment to avoid the backend default type error.
 
 The app uses the section 7 extensions where available. With the original API, the inbox falls back to individual exams, names and rolls are joined locally, and some summary fields are absent. Bank history, writing history, the teacher directory and draft question deletion require EXT-03, EXT-04, EXT-07 and EXT-06. New banks can be opened by ID. Keep the IDs until the list endpoint is available. Web deployment needs same-origin proxying or EXT-08 and compatible signed-storage CORS.
 
