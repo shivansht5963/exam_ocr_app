@@ -114,6 +114,15 @@ test("teacher can publish, capture, mark manually and release a paper", async ({
   await click("Confirm · Publish results");
   const csv = p.waitForEvent("download");
   await click("Export CSV");
-  expect(readFileSync(await (await csv).path(), "utf8")).toContain("101");
+  // Compare every released row against the approved script and the two absences.
+  const released = readFileSync(await (await csv).path(), "utf8")
+    .trimEnd()
+    .split(/\r?\n/);
+  expect(released).toEqual([
+    "roll_number,student_alias,attendance_status,Q1,total_marks,max_marks,release_revision",
+    "101,Student 101,PRESENT,60.0,60.0,60.0,1",
+    "102,Student 102,ABSENT,,,60.0,1",
+    "103,Student 103,ABSENT,,,60.0,1",
+  ]);
   expect(errors).toEqual([]);
 });
