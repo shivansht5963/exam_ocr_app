@@ -24,6 +24,8 @@ export default function Inbox() {
   );
   const roster = useData(id ? path + "/roster" : ""),
     worker = useData("/ai/status", (v) => v.queue_depth > 0);
+  const launchConfigured =
+    useData("/health").data?.flags?.kaggle_launch_configured;
   const status = worker.data || q.data?.ai_status;
   const [launch, setLaunch] = useState("");
   const rows = q.data?.items.filter(
@@ -51,26 +53,36 @@ export default function Inbox() {
             {status.queue_depth} queued · Cloud text AI{" "}
             {status.cloud_ai_enabled ? "on" : "off"}
           </Note>
-          {status.queue_depth > 0 && !status.workers_online && (
-            <>
+          {status.queue_depth > 0 &&
+            !status.workers_online &&
+            launchConfigured === false && (
               <Note>
-                Run all queued school work on the Kaggle GPU. The first run may
-                take several minutes to load the model.
+                Automatic processing is not configured. Ask the administrator to
+                connect Kaggle or grade the script manually.
               </Note>
-              <Btn
-                primary
-                icon={Cpu}
-                label="Start Processing"
-                on={async () => {
-                  setLaunch("");
-                  const result = await api("/ai/start", {});
-                  setLaunch(result.message);
-                  await worker.refetch();
-                }}
-              />
-              {launch ? <Note>{launch}</Note> : null}
-            </>
-          )}
+            )}
+          {status.queue_depth > 0 &&
+            !status.workers_online &&
+            launchConfigured !== false && (
+              <>
+                <Note>
+                  Run all queued school work on the Kaggle GPU. The first run
+                  may take several minutes to load the model.
+                </Note>
+                <Btn
+                  primary
+                  icon={Cpu}
+                  label="Start Processing"
+                  on={async () => {
+                    setLaunch("");
+                    const result = await api("/ai/start", {});
+                    setLaunch(result.message);
+                    await worker.refetch();
+                  }}
+                />
+                {launch ? <Note>{launch}</Note> : null}
+              </>
+            )}
         </Card>
       )}
       {!id && [404, 405].includes((q.error as any)?.status) ? (
