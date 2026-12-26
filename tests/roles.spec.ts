@@ -60,3 +60,53 @@ test("create a question bank from an uploaded scan and queue analysis", async ({
     p.getByText(/^(PROCESSING|REVIEW)$/).filter({ visible: true }),
   ).toBeVisible();
 });
+
+test("teacher pastes, reviews, searches and imports every bank question", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await signIn(p);
+  const click = (text: string) =>
+    p.getByText(text, { exact: true }).filter({ visible: true }).last().click();
+  const fill = (label: string, text: string) =>
+    p.getByLabel(label, { exact: true }).last().fill(text);
+  const title = "Question set " + Date.now();
+  const questions = [
+    "Define a queue.",
+    "Explain stack operations.",
+    "Draw a binary tree.",
+  ];
+  await p.getByRole("tab", { name: "Exams" }).click();
+  await click("Question banks");
+  await fill("Bank title", title);
+  await click("Computer Science");
+  await click("Type or paste");
+  await fill("Questions", questions.join("\n"));
+  await click("Create bank");
+  await fill("Q2 max marks", "4");
+  await fill("Q3 topic", "Trees");
+  await click("Save question bank");
+  await fill("Search questions or topics", "Trees");
+  await expect(p.getByText(questions[2], { exact: true })).toBeVisible();
+  await expect(p.getByText(questions[0], { exact: true })).toHaveCount(0);
+  await p.getByLabel("Back", { exact: true }).last().click();
+  await click("New exam");
+  await fill("Exam title", title + " paper");
+  await fill("Total marks", "8");
+  await click("Create draft");
+  await click("Import from bank");
+  await fill("Search banks", title);
+  await click(title);
+  await click("Select all questions");
+  const response = p.waitForResponse((r) =>
+    r.url().endsWith("/import-questions"),
+  );
+  await click("Import 3 questions");
+  const data = await (await response).json();
+  expect(data.exam_total_marks).toBe("8.0");
+  expect(data.questions.map((q: any) => q.prompt_text)).toEqual(questions);
+  for (const prompt of questions)
+    await expect(
+      p.getByText(prompt, { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+});

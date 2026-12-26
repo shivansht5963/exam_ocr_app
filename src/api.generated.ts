@@ -1427,7 +1427,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "inline_groq" | "queued_worker" | "fallback";
+            mode: "inline_groq" | "inline_xai" | "queued_worker" | "fallback";
             /**
              * Answer Id
              * Format: uuid
@@ -3333,7 +3333,9 @@ export interface components {
             /** Title */
             title: string;
             /** Media Ids */
-            media_ids: string[];
+            media_ids?: string[];
+            /** Prompts */
+            prompts?: string[];
             /** Source Types */
             source_types?: ("DIGITAL_PDF" | "SCAN_IMAGE")[] | null;
         };

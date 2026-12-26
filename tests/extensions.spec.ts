@@ -37,10 +37,10 @@ test("EXT-01..EXT-08 live backend-frontend connectivity for teacher screens & CO
   await signIn(p);
 
   // EXT-08: Verify direct browser CORS request from :4173 to :8000 (both localhost & LAN IP)
-  const corsCheck = await p.evaluate(async () => {
-    const r = await fetch("http://127.0.0.1:8000/v1/health");
+  const corsCheck = await p.evaluate(async (origin) => {
+    const r = await fetch(origin + "/v1/health");
     return { status: r.status, body: await r.json() };
-  });
+  }, process.env.TEST_API_ORIGIN || "http://127.0.0.1:8000");
   expect(corsCheck.status).toBe(200);
   expect(corsCheck.body.cloud_ai_enabled).toBe(process.env.CLOUD_AI_ENABLED === "true");
   expect(corsCheck.body.flags.question_banks).toBe(true);
