@@ -1273,6 +1273,11 @@ export interface components {
     schemas: {
         /** AIStatusResponse */
         AIStatusResponse: {
+            /**
+             * Launch State
+             * @default idle
+             */
+            launch_state: string;
             /** Workers Online */
             workers_online: number;
             /** Active Workers */
@@ -4218,6 +4223,11 @@ export interface components {
         ValidationStatus: "VALID" | "REJECTED_FALLBACK";
         /** WorkerClaimRequest */
         WorkerClaimRequest: {
+            /**
+             * Release If Empty
+             * @default false
+             */
+            release_if_empty: boolean;
             /** Worker Id */
             worker_id: string;
             /** Skills */

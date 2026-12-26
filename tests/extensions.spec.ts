@@ -129,3 +129,29 @@ test("EXT-07 admin teacher directory loads cleanly without fallback banner", asy
   expect(badResponses).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
+
+test("one tap starts a whole batch and reports the Kaggle queue", async ({page}) => {
+  let starts = 0;
+  let phase = "ready";
+  await page.route("**/v1/health", route => route.fulfill({
+    json: {status: "ok", flags: {kaggle_launch_configured: true}},
+  }));
+  await page.route("**/v1/ai/status", route => route.fulfill({
+    json: {queue_depth: 2, workers_online: phase === "processing" ? 1 : 0,
+           launch_state: phase, cloud_ai_enabled: false},
+  }));
+  await page.route("**/v1/ai/start", route => {
+    starts++;
+    phase = "queued";
+    return route.fulfill({status: 202, json: {message: "Accepted"}});
+  });
+  await signIn(page);
+  await page.getByRole("tab", {name: "Inbox"}).click();
+  const start = page.getByText("Start Processing", {exact: true});
+  await start.click();
+  await expect(page.getByText("Waiting for a Kaggle GPU")).toBeVisible();
+  await expect(start).toHaveCount(0);
+  phase = "processing";
+  await expect(page.getByText("Processing scripts", {exact: true})).toBeVisible({timeout: 18000});
+  expect(starts).toBe(1);
+});

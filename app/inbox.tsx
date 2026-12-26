@@ -28,6 +28,20 @@ export default function Inbox() {
     useData("/health").data?.flags?.kaggle_launch_configured;
   const status = worker.data || q.data?.ai_status;
   const [launch, setLaunch] = useState("");
+  const phase = status?.launch_state;
+  const waiting = ["requested", "queued", "connecting"].includes(phase);
+  const title =
+    phase === "requested"
+      ? "Requesting a GPU"
+      : phase === "queued"
+        ? "Waiting for a Kaggle GPU"
+        : phase === "connecting"
+          ? "Kaggle is starting the worker"
+          : phase === "processing"
+            ? "Processing scripts"
+            : status?.workers_online
+              ? "Workers online · " + status.workers_online
+              : "Worker offline";
   const rows = q.data?.items.filter(
     (s: any) =>
       filter === "All" ||
@@ -43,14 +57,13 @@ export default function Inbox() {
         <Card>
           <Row>
             <Cpu size={21} />
-            <H>
-              {status.workers_online
-                ? "Workers online · " + status.workers_online
-                : "Worker offline"}
-            </H>
+            <H>{title}</H>
           </Row>
           <Note>
-            {status.queue_depth} queued · Cloud text AI{" "}
+            {status.queue_by_status?.QUEUED ?? status.queue_depth} queued ·{" "}
+            {(status.queue_by_status?.CLAIMED || 0) +
+              (status.queue_by_status?.RUNNING || 0)}{" "}
+            active · Cloud text AI{" "}
             {status.cloud_ai_enabled ? "on" : "off"}
           </Note>
           {status.queue_depth > 0 &&
@@ -61,13 +74,22 @@ export default function Inbox() {
                 connect Kaggle or grade the script manually.
               </Note>
             )}
+          {waiting && (
+            <Note>
+              {phase === "queued"
+                ? "Kaggle has your request. Wait times vary with GPU availability."
+                : "Your scripts are saved. You can leave this screen and return later."}
+            </Note>
+          )}
           {status.queue_depth > 0 &&
             !status.workers_online &&
-            launchConfigured !== false && (
+            !waiting &&
+            launchConfigured === true && (
               <>
                 <Note>
-                  Run all queued school work on the Kaggle GPU. The first run
-                  may take several minutes to load the model.
+                  {phase === "failed"
+                    ? "The last launch failed. Check Kaggle access and GPU quota before retrying."
+                    : "Start once for all queued scripts. New scripts can use the same GPU while it stays online."}
                 </Note>
                 <Btn
                   primary
@@ -80,7 +102,7 @@ export default function Inbox() {
                     await worker.refetch();
                   }}
                 />
-                {launch ? <Note>{launch}</Note> : null}
+                {launch && !phase ? <Note>{launch}</Note> : null}
               </>
             )}
         </Card>
