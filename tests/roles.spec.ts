@@ -110,3 +110,63 @@ test("teacher pastes, reviews, searches and imports every bank question", async 
       p.getByText(prompt, { exact: true }).filter({ visible: true }),
     ).toBeVisible();
 });
+
+test("published Folio PDF returns five questions and their marks without a GPU", async ({
+  page: p,
+}) => {
+  const sample = process.env.FOLIO_PDF_FIXTURE;
+  test.skip(
+    !sample,
+    "Provide a sample Folio Data Structures booklet and enable LOCAL_BANK_PDF.",
+  );
+  await p.setViewportSize({ width: 390, height: 844 });
+  await signIn(p);
+  const click = (s: string) =>
+    p.getByText(s, { exact: true }).filter({ visible: true }).last().click();
+  const title = "Past paper " + Date.now();
+  await p.getByRole("tab", { name: "Exams" }).click();
+  await click("Question banks");
+  await p.getByLabel("Bank title").fill(title);
+  await click("Computer Science");
+  const chooser = p.waitForEvent("filechooser");
+  await click("Attach PDF or image");
+  await (await chooser).setFiles(sample!);
+  await expect(p.getByText("1 files ready")).toBeVisible({ timeout: 16000 });
+  await click("Create bank");
+  const result = p.waitForResponse((r) => r.url().endsWith("/analyze"));
+  await click("Analyze files");
+  const analyzed = await (await result).json();
+  expect(analyzed.status).toEqual("REVIEW");
+  expect(analyzed.job_ids).toEqual([]);
+  await expect(p.getByText("5 questions", { exact: true })).toBeVisible();
+  const save = p.waitForResponse((r) => r.url().endsWith("/save"));
+  await click("Save question bank");
+  const response = await (await save).json();
+  expect(response.saved_question_count).toEqual(5);
+  expect(response.questions.map((q: any) => Number(q.max_marks))).toEqual([
+    2, 2, 3, 4, 4,
+  ]);
+  expect(response.questions.map((q: any) => q.label)).toEqual([
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+  ]);
+  expect(response.questions[4].prompt_text).toContain("handle an empty list.");
+  await p.getByLabel("Back", { exact: true }).last().click();
+  await click("New exam");
+  await p.getByLabel("Exam title").fill(title + " retest");
+  await p.getByLabel("Total marks").fill("15");
+  await click("Create draft");
+  await click("Import from bank");
+  await click(title);
+  await click("Select all questions");
+  const imported = p.waitForResponse((r) =>
+    r.url().endsWith("/import-questions"),
+  );
+  await click("Import 5 questions");
+  const data = await (await imported).json();
+  expect(data.imported_count).toEqual(5);
+  expect(data.exam_total_marks).toEqual("15.0");
+});
