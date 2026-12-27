@@ -155,3 +155,40 @@ test("one tap starts a whole batch and reports the Kaggle queue", async ({page})
   await expect(page.getByText("Processing scripts", {exact: true})).toBeVisible({timeout: 18000});
   expect(starts).toBe(1);
 });
+
+test("Review can start a queued script and follow it through a queued GPU and resume", async ({page}) => {
+  let starts = 0;
+  let phase = "ready";
+  const script = {id: "one", exam_id: "science", state: "PROCESSING", student_display_name: "River",
+    roll_number: "101", attempt_number: 1, pages: [], answers: []};
+  await page.route("**/v1/health", route => route.fulfill({
+    json: {status: "ok", flags: {kaggle_launch_configured: true}},
+  }));
+  await page.route("**/v1/inbox", route => route.fulfill({json: {items: [script]}}));
+  await page.route("**/v1/exams/science", route => route.fulfill({
+    json: {title: "Science", questions: [], choice_groups: []},
+  }));
+  await page.route("**/v1/submissions/one", route => route.fulfill({json: script}));
+  await page.route("**/v1/ai/status", route => route.fulfill({
+    json: {queue_depth: 1, workers_online: phase === "processing" ? 1 : 0, launch_state: phase},
+  }));
+  await page.route("**/v1/ai/start", async route => {
+    starts++;
+    phase = "queued";
+    await route.fulfill({status: 202, json: {message: "Accepted"}});
+  });
+  await signIn(page);
+  await page.getByRole("tab", {name: "Inbox"}).click();
+  await page.getByText(/Roll 101.*River/).last().click();
+  await expect(page.getByText("Review script")).toBeVisible();
+  const start = page.getByText("Start Processing", {exact: true}).last();
+  await start.click();
+  await expect(page.getByText("Waiting for a Kaggle GPU").last()).toBeVisible();
+  phase = "connecting";
+  await page.reload();
+  await expect(page.getByText("Kaggle is starting the worker")).toBeVisible();
+  await expect(start).toHaveCount(0);
+  phase = "processing";
+  await expect(page.getByText("Processing scripts")).toBeVisible({timeout: 18000});
+  expect(starts).toBe(1);
+});
