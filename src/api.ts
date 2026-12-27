@@ -187,6 +187,9 @@ export function useData<T = any>(path: string, watch?: (v: T) => boolean) {
   return useQuery<T>({
     queryKey: [path],
     enabled: !!path && focused,
+    // On a phone, a queued batch may have finished while the app was backgrounded.
+    refetchOnWindowFocus: watch ? "always" : true,
+    staleTime: watch ? 0 : 20000,
     queryFn: async () => {
       let v = await api(path);
       while (v?.next_cursor) {

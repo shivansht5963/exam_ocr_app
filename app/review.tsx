@@ -36,6 +36,7 @@ import {
   go,
   teal,
 } from "../src/ui";
+import { Processing } from "../src/processing";
 import { Job } from "../src/media";
 function Scan({ pages, a, locked }: { pages: any[]; a: any; locked: boolean }) {
   const [page, P] = useState(a?.spans[0]?.page_id || pages[0]?.id),
@@ -518,6 +519,7 @@ export default function Review() {
           {s.warnings?.map((v: string) => (
             <Note key={v}>{v}</Note>
           ))}
+          {active(s.state) && <Processing />}
           {active(s.state) && (
             <Btn
               label="Grade manually"
