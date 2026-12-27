@@ -65,8 +65,12 @@ def find(label, cls="", wait=45):
         except (ElementTree.ParseError, subprocess.SubprocessError):
             time.sleep(1)
             continue
-        for n in nodes:
-            if cls in n["class"] and any(label in n[k] for k in ("text", "content-desc")):
+        inputs = [n for n in nodes if "EditText" in n["class"]]
+        for n in reversed(nodes):
+            label_matches = any(label in n[k] for k in ("text", "content-desc"))
+            if cls == "EditText" and len(inputs) == 2:
+                label_matches = n == inputs[int(label == "Password")]
+            if label_matches and (cls in n["class"] or (cls == "Button" and n["clickable"] == "true")):
                 x, y, right, bottom = map(int, re.findall(r"\d+", n["bounds"]))
                 return (x + right)//2, (y + bottom)//2
         time.sleep(.6)
@@ -76,7 +80,7 @@ def find(label, cls="", wait=45):
 
 def tap(label, cls=""):
     shell("input", "tap", *find(label, cls))
-    time.sleep(.7)
+    time.sleep(1)
 
 
 def open_app():
@@ -96,7 +100,7 @@ if __name__ == "__main__":
             tap(field, "EditText")
             shell("input", "text", value)
             time.sleep(.5)
-            if "mInputShown=true" in shell("dumpsys", "input_method"):
+            if re.search(r"(mInputShown|isInputViewShown)=true", shell("dumpsys", "input_method")):
                 shell("input", "keyevent", "BACK")
         tap("Sign in", "Button")
         tap("Inbox")
