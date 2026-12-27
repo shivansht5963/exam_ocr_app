@@ -55,7 +55,12 @@ def capture(name):
     (screens / (name + ".png")).write_bytes(subprocess.check_output(["adb", "exec-out", "screencap", "-p"]))
 
 
-def find(label, cls="", wait=45):
+def midpoint(node):
+    x, y, right, bottom = map(int, re.findall(r"\d+", node["bounds"]))
+    return (x + right)//2, (y + bottom)//2
+
+
+def find(label, cls="", wait=75):
     end = time.monotonic() + wait
     nodes = []
     while time.monotonic() < end:
@@ -65,14 +70,25 @@ def find(label, cls="", wait=45):
         except (ElementTree.ParseError, subprocess.SubprocessError):
             time.sleep(1)
             continue
+        # A slow fresh boot may leave the launcher warning on top of a healthy app.
+        # Only recover system-owned dialogs. Fail on any Folio crash or ANR.
+        if any("isn't responding" in n["text"] for n in nodes):
+            if any("Folio" in n["text"] for n in nodes):
+                raise AssertionError("Folio became unresponsive")
+            if any(n["text"].startswith(("Pixel Launcher", "System UI", "Gboard")) for n in nodes):
+                retry = next((n for n in nodes if n["text"] == "Wait"), None)
+                if retry:
+                    shell("input", "tap", *midpoint(retry))
+                    time.sleep(1)
+                    continue
         inputs = [n for n in nodes if "EditText" in n["class"]]
         for n in reversed(nodes):
             label_matches = any(label in n[k] for k in ("text", "content-desc"))
             if cls == "EditText" and len(inputs) == 2:
                 label_matches = n == inputs[int(label == "Password")]
             if label_matches and (cls in n["class"] or (cls == "Button" and n["clickable"] == "true")):
-                x, y, right, bottom = map(int, re.findall(r"\d+", n["bounds"]))
-                return (x + right)//2, (y + bottom)//2
+                print("Found", label)
+                return midpoint(n)
         time.sleep(.6)
     print([(n["class"], n["text"], n["content-desc"]) for n in nodes][-40:])
     raise AssertionError("Missing " + label)
@@ -96,13 +112,16 @@ if __name__ == "__main__":
     try:
         open_app()
         find("School server online")
+        capture("login")
         for field, value in [("Email address", "fixture@example.org"), ("Password", "fixture")]:
             tap(field, "EditText")
             shell("input", "text", value)
             time.sleep(.5)
             if re.search(r"(mInputShown|isInputViewShown)=true", shell("dumpsys", "input_method")):
                 shell("input", "keyevent", "BACK")
+        capture("form")
         tap("Sign in", "Button")
+        find("Classes")
         tap("Inbox")
         find("Start Processing")
         capture("inbox")

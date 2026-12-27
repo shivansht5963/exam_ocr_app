@@ -58,11 +58,13 @@ jobs:
           sleep 8
           kill -0 "$pid" || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
-          adb shell wm size 1080x2400
-          adb shell wm density 380
-          adb shell settings put secure show_ime_with_hard_keyboard 0
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell wm size 720x1600
+          adb shell wm density 250
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          sleep 15
           adb shell input keyevent 82
           adb shell wm dismiss-keyguard
           adb reverse tcp:9443 tcp:9443
