@@ -1,0 +1,60 @@
+name: Android queue smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-smoke.yml', 'tests/android/**']
+permissions:
+  contents: read
+jobs:
+  native-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPO_PUBLIC_API_URL: https://localhost:9443
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare disposable emulator build
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android/app/src/main
+          mkdir -p res/raw res/xml
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout "$RUNNER_TEMP/loopback.key" -out res/raw/loopback.pem
+          printf '%s' '<network-security-config><domain-config><domain>localhost</domain><trust-anchors><certificates src="@raw/loopback"/></trust-anchors></domain-config></network-security-config>' > res/xml/loopback.xml
+          sed -i 's/<application /<application android:networkSecurityConfig="@xml\/loopback" /' AndroidManifest.xml
+      - name: Build x86_64 release with temporary test certificate
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=x86_64
+      - name: Run Android on Linux KVM
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "system-images;android-35;default;x86_64" "emulator"
+          echo no | avdmanager create avd -n folio -k "system-images;android-35;default;x86_64"
+          emulator -avd folio -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader_indirect -memory 3000 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell wm size 1080x2400
+          adb shell wm density 380
+          adb shell input keyevent 82
+          adb reverse tcp:9443 tcp:9443
+          adb install android/app/build/outputs/apk/release/app-release.apk
+          python tests/android/smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screens
+          path: emulator-screens/*.png
+          if-no-files-found: ignore
+          retention-days: 2
