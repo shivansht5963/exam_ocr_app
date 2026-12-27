@@ -24,6 +24,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Prepare and verify emulator profile
+        run: |
+          sudo chown "$(id -un)" /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator"
+          avdmanager create avd --force -n folio -d pixel_6 -p "$ANDROID_AVD_HOME/folio.avd" -k "system-images;android-35;google_apis;x86_64" <<< "no"
+          test -s "$ANDROID_AVD_HOME/folio.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/folio.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/folio.ini"
+          emulator -list-avds | grep -x folio
       - run: npm ci --no-audit --no-fund
       - name: Prepare disposable emulator build
         run: |
@@ -38,16 +52,19 @@ jobs:
         run: ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=x86_64
       - name: Run Android on Linux KVM
         run: |
-          sudo chown "$(id -un)" /dev/kvm
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sdkmanager "system-images;android-35;google_apis;x86_64" "emulator"
-          echo no | avdmanager create avd -n folio -k "system-images;android-35;google_apis;x86_64"
           emulator -avd folio -no-audio -no-boot-anim -no-window -no-snapshot -gpu swiftshader -memory 3000 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
           trap 'adb emu kill || true' EXIT
+          sleep 8
+          kill -0 "$pid" || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           timeout 240 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb shell wm size 1080x2400
           adb shell wm density 380
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
           adb shell input keyevent 82
+          adb shell wm dismiss-keyguard
           adb reverse tcp:9443 tcp:9443
           adb install android/app/build/outputs/apk/release/app-release.apk
           python tests/android/smoke.py
