@@ -17,3 +17,18 @@ test("concurrent refresh is shared and subsequent calls can rotate again", async
   ]);
   expect(await renew()).toBe(2);
 });
+
+import { relationHint } from "../src/diagram";
+test("only explicit diagram relationships yield teacher hints", () => {
+  const arrow = ["review:1:diagram=sun -> tree"];
+  expect(relationHint("Sun → tree", arrow)).toMatch(/match/);
+  expect(relationHint("tree -> sun", arrow)).toMatch(/reversed/);
+  expect(
+    relationHint("tree -> sun", [...arrow, "review:2:diagram=tree -> sun"]),
+  ).toMatch(/Both/);
+  expect(relationHint("tree -> sun", ["review:1:diagram=tree, sun"])).toMatch(
+    /unverified/,
+  );
+  expect(relationHint("Correct labels", arrow)).toBeUndefined();
+  expect(relationHint("tree -> sun", ["review:1:crossed"])).toBeUndefined();
+});

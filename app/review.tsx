@@ -1,3 +1,4 @@
+import { relationHint } from "../src/diagram";
 import { useState, useRef } from "react";
 import {
   View,
@@ -40,7 +41,9 @@ import { Processing } from "../src/processing";
 import { Job } from "../src/media";
 function Scan({ pages, a, locked }: { pages: any[]; a: any; locked: boolean }) {
   const [page, P] = useState(a?.spans[0]?.page_id || pages[0]?.id),
-    [raw, R] = useState(false),
+    [raw, R] = useState(
+      !!a?.visual_review?.length || a?.mapping_status === "AMBIGUOUS",
+    ),
     [draw, D] = useState(false),
     [zoom, Z] = useState(false);
   const [spans, S] = useState<any[]>(a?.spans || []),
@@ -81,6 +84,23 @@ function Scan({ pages, a, locked }: { pages: any[]; a: any; locked: boolean }) {
   }
   return (
     <Card>
+      {a?.mapping_status === "AMBIGUOUS" && (
+        <Note>
+          Check for a continuation or a second attempt. Use Map answer to keep
+          the correct parts in reading order, then save the mapping.
+        </Note>
+      )}
+      {a?.spans?.length > 1 && (
+        <Note>
+          One answer ·{" "}
+          {a.spans
+            .map(
+              (span: any) =>
+                "Page " + pages.find((p) => p.id === span.page_id)?.page_number,
+            )
+            .join(" → ")}
+        </Note>
+      )}
       <Pick
         value={page}
         set={P}
@@ -283,6 +303,14 @@ function Mark({
     draft.validation_status === "VALID";
   const decision = a.decisions.find((d: any) => d.id === a.current_decision_id);
   const criteria = q.criteria || q.latest_answer_key?.criteria || [];
+  const flags: string[] = a.visual_review || [];
+  const diagram =
+    flags.some((v) => v.includes(":diagram=")) ||
+    /\b(?:diagram[s]?|sketch|draw|plot|illustrate|graph[s]?|flowchart)\b/i.test(
+      [q.prompt_text, ...criteria.map((c: any) => c.description)].join(" "),
+    );
+  const manual =
+    diagram || flags.length > 0 || a.mapping_status === "AMBIGUOUS";
   const [marks, M] = useState<Record<string, number>>(() =>
     Object.fromEntries(
       criteria.map((c: any) => [
@@ -307,6 +335,28 @@ function Mark({
         {a.question_label} · {q.prompt_text}
       </H>
       <Badge value={a.mapping_status} />
+      {manual && <Badge value="Check original · Manual scoring" />}
+      {flags.map((flag, i) => {
+        const [, part, ...rest] = flag.split(":");
+        const detail = rest.join(":");
+        const pageId = a.spans[Number(part) - 1]?.page_id;
+        return (
+          <Note key={i}>
+            {pageId ? "Part " + part + " · " : ""}
+            {detail.startsWith("diagram=")
+              ? "Possible diagram · " + detail.slice(8)
+              : detail === "crossed"
+                ? "Check the cancellation and any replacement against the scan."
+                : "Verify the original writing before awarding marks."}
+          </Note>
+        );
+      })}
+      {diagram && (
+        <Note>
+          Check the required parts, labels, connections and arrow directions on
+          the scan. Score only the criteria in the rubric.
+        </Note>
+      )}
       <Note>Reference answer</Note>
       <T>{q.latest_answer_key?.reference_text}</T>
       {f.field("text", "Transcript · Revision " + a.current_revision_num, {
@@ -330,7 +380,7 @@ function Mark({
           />
         </>
       )}
-      {!locked && (
+      {!locked && !manual && (
         <Btn
           label="Suggest marks (AI)"
           disabled={dirty}
@@ -401,6 +451,7 @@ function Mark({
         {a.max_marks}
       </H>
       {criteria.map((c: any) => {
+        const hint = relationHint(c.description, flags);
         const n = marks[c.id],
           max = cents(c.max_marks),
           step = cents(a.mark_step);
@@ -408,6 +459,7 @@ function Mark({
         return (
           <Card key={c.id}>
             <T bold>{c.description}</T>
+            {hint && <Note>{hint}</Note>}
             {locked ? (
               <T>
                 {n / 100} / {max / 100}

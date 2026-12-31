@@ -1360,6 +1360,8 @@ export interface components {
         };
         /** AnswerDetailResponse */
         AnswerDetailResponse: {
+            /** Visual Review */
+            visual_review?: string[];
             /**
              * Id
              * Format: uuid
