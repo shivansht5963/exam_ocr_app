@@ -3,7 +3,7 @@
     "name": "Folio",
     "slug": "exam-ocr-app",
     "scheme": "folio",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FAFAF8",
@@ -29,7 +29,7 @@
       ]
     ],
     "android": {
-      "versionCode": 3,
+      "versionCode": 4,
       "package": "com.examocr.folio"
     },
     "ios": {

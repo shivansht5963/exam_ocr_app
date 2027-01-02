@@ -571,7 +571,7 @@ export default function Review() {
           {s.warnings?.map((v: string) => (
             <Note key={v}>{v}</Note>
           ))}
-          {active(s.state) && <Processing />}
+          {active(s.state) && <Processing examId={exam} />}
           {active(s.state) && (
             <Btn
               label="Grade manually"

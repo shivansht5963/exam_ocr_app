@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Linking,
   Pressable,
 } from "react-native";
 import {
@@ -130,6 +131,11 @@ function Login() {
                 }
               }}
             />
+            {Platform.OS === "web" && (
+              <Btn label="Download Android APK" on={() => Linking.openURL(
+                "https://github.com/shivansht5963/exam_ocr_app/releases/latest/download/Folio.apk"
+              )} />
+            )}
           </View>
           <Pressable onPress={() => q.refetch()}>
             <Row>

@@ -24,7 +24,7 @@ export default function Inbox() {
       title="Inbox"
       sub="Review incoming scripts and resolve flagged answers."
     >
-      <Processing fallback={q.data?.ai_status} />
+      <Processing examId={id} fallback={q.data?.ai_status} />
       {!id && [404, 405].includes((q.error as any)?.status) ? (
         <>
           <Note>Choose a paper to open its inbox.</Note>

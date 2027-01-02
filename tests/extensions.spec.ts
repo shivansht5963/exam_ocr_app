@@ -192,3 +192,29 @@ test("Review can start a queued script and follow it through a queued GPU and re
   await expect(page.getByText("Processing scripts")).toBeVisible({timeout: 18000});
   expect(starts).toBe(1);
 });
+
+test("HF pilot requires an exam and shows the paused queue without automatic fallback", async ({page}) => {
+  let starts = 0;
+  const id = "12345678-90ab-4cde-a123-456789012345";
+  await page.route("**/v1/ai/status", r => r.fulfill({json:{
+    ocr_provider:"huggingface", queue_depth:1, workers_online:0, kaggle_fallback:true,
+    launch_state:starts ? "quota" : "ready", launch_message:starts ? "Quota exhausted. Pages saved." : null
+  }}));
+  await page.route("**/v1/ai/start**", r => {
+    expect(new URL(r.request().url()).search).toBe("?exam_id="+id);
+    starts++;
+    return r.fulfill({status:202,json:{message:"Accepted"}});
+  });
+  await page.route("**/v1/inbox", r=>r.fulfill({json:{items:[{id:"one",exam_id:id,state:"PROCESSING",
+    student_display_name:"River",roll_number:"101",attempt_number:1}]}}));
+  await page.route("**/v1/submissions/one", r=>r.fulfill({json:{id:"one",exam_id:id,pages:[],answers:[],state:"PROCESSING"}}));
+  await page.route("**/v1/exams/"+id, r=>r.fulfill({json:{title:"Pilot", questions:[],choice_groups:[]}}));
+  await signIn(page);
+  await page.getByRole("tab",{name:"Inbox"}).click();
+  await expect(page.getByText(/Open a script to start/)).toBeVisible();
+  await expect(page.getByText("Start Processing",{exact:true})).toHaveCount(0);
+  await page.getByText(/Roll 101.*River/).last().click();
+  await page.getByText("Start Processing",{exact:true}).last().click();
+  await expect(page.getByText("Use Kaggle for this exam").last()).toBeVisible();
+  expect(starts).toBe(1);
+});
