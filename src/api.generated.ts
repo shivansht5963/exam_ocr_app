@@ -496,6 +496,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/worker/modal-ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verify Modal Session */
+        get: operations["verify_modal_session_v1_worker_modal_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/worker/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Worker
+         * @description Confirm an authenticated worker without claiming a job or advertising availability.
+         */
+        get: operations["verify_worker_v1_worker_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/worker/jobs/claim": {
         parameters: {
             query?: never;
@@ -1360,8 +1397,6 @@ export interface components {
         };
         /** AnswerDetailResponse */
         AnswerDetailResponse: {
-            /** Visual Review */
-            visual_review?: string[];
             /**
              * Id
              * Format: uuid
@@ -1403,6 +1438,8 @@ export interface components {
             etag: number;
             /** Spans */
             spans?: components["schemas"]["AnswerSpanResponse"][];
+            /** Visual Review */
+            visual_review?: string[];
             /** Revisions */
             revisions?: components["schemas"]["AnswerRevisionResponse"][];
             /** Drafts */
@@ -5460,7 +5497,9 @@ export interface operations {
     };
     start_processing_v1_ai_start_post: {
         parameters: {
-            query?: never;
+            query?: {
+                exam_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5477,6 +5516,51 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_modal_session_v1_worker_modal_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verify_worker_v1_worker_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
