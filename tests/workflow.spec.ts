@@ -42,10 +42,9 @@ test("teacher can publish, capture, mark manually and release a paper", async ({
       .toString(),
   ).toBe("%PDF");
   await p.getByRole("button", { name: "Capture", exact: true }).click();
-  await p
-    .getByText(/101.*Student/)
-    .last()
-    .click();
+  await expect(p.getByRole("textbox", { name: "Roll number or name" })).toBeVisible();
+  await p.getByRole("button", { name: /^101 Student 101 .*PRESENT/ }).click();
+  await expect(p.getByText("Choose another student", { exact: true })).toBeVisible();
   const chooser = p.waitForEvent("filechooser");
   await click("Choose page");
   await (await chooser).setFiles("tests/answer.jpg");
@@ -68,12 +67,11 @@ test("teacher can publish, capture, mark manually and release a paper", async ({
   await click("Submit pages");
   await expect(p.getByText(/Your draft is saved/)).toBeVisible();
   await p.reload();
-  await p
-    .getByText(/101.*Student/)
-    .last()
-    .click();
+  await expect(p.getByRole("textbox", { name: "Roll number or name" })).toBeVisible();
+  await p.getByRole("button", { name: /^101 Student 101 LOCAL DRAFT/ }).click();
+  await expect(p.getByText("Choose another student", { exact: true })).toBeVisible();
   await click("Resume upload");
-  await expect(p.getByText("Grade manually")).toBeVisible();
+  await expect(p.getByRole("button", { name: "Grade manually", exact: true })).toBeVisible();
   expect(uploads).toBe(3);
   expect(submissions).toBe(1);
   await click("Grade manually");

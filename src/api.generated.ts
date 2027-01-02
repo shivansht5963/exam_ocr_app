@@ -1315,6 +1315,18 @@ export interface components {
              * @default idle
              */
             launch_state: string;
+            /**
+             * Ocr Provider
+             * @default kaggle
+             */
+            ocr_provider: string;
+            /** Launch Message */
+            launch_message?: string | null;
+            /**
+             * Kaggle Fallback
+             * @default false
+             */
+            kaggle_fallback: boolean;
             /** Workers Online */
             workers_online: number;
             /** Active Workers */
@@ -5498,6 +5510,7 @@ export interface operations {
     start_processing_v1_ai_start_post: {
         parameters: {
             query?: {
+                provider?: "kaggle" | null;
                 exam_id?: string | null;
             };
             header?: never;
